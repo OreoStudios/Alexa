@@ -6,7 +6,6 @@ application has authenticated. Never put the key in a web page: the website's ow
 | Request | Purpose |
 | --- | --- |
 | `POST /api/v1/agent/ask` | `{"message": "...", "conversationId": null}`. Questions and pasted server logs |
-| `POST /api/v1/discord/ask` | Used by the Discord bot for a slash command. Answers 202 and edits the Discord reply later |
 | `POST /api/v1/discord/message` | A message of the support channel. Answers 202, then replies in Discord if the message needs support |
 | `GET /api/v1/status` | Public |
 
@@ -14,12 +13,6 @@ An answer to `/api/v1/agent/ask` looks like this. Send `conversationId` back to 
 
 ```json
 {"message": "...", "conversationId": "uuid", "sources": ["Guide > Kits"]}
-```
-
-For `/api/v1/discord/ask`, send what the bot received from Discord:
-
-```json
-{"application": "<app id>", "token": "<interaction token>", "channel": "<channel id>", "question": "...", "attachment": null}
 ```
 
 For `/api/v1/discord/message`, forward the raw `MESSAGE_CREATE` gateway event and the bot's own token (used only to

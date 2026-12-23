@@ -46,8 +46,7 @@ services:
     restart: unless-stopped
     environment:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
-      # Optional: answers normal messages in this one channel.
+      # The support channel. Empty turns the bot off.
       DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID:-}
       # OWLang's HTTP client only accepts https, so this is Alexa's public address.
       ALEXA_URL: ${ALEXA_URL:-}

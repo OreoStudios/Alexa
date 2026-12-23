@@ -6,7 +6,7 @@ paid OpenAI model if you choose that.
 
 - **Answers** come from the OEssentials documentation, its default configuration files, and the commands/permissions
   of one exact release.
-- **Clients**: an HTTP API for a website, a `/ask` command for Discord, and a test page at `/`.
+- **Clients**: an HTTP API for a website, a Discord bot that answers in its support channel, and a test page at `/`.
 
 Java 21, Spring Boot, Spring Modulith, Spring AI. The Discord bot is native OWLang on OWCord.
 

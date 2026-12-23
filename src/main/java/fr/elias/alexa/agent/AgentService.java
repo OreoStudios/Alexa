@@ -4,6 +4,7 @@ import fr.elias.alexa.diagnostics.LogReader;
 import fr.elias.alexa.knowledge.KnowledgeBase;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.regex.Pattern;
 import org.slf4j.*;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.*;
@@ -50,6 +51,11 @@ class AgentService {
             "German", "Ich beantworte nur Fragen zu OEssentials: Befehle, Konfiguration, Rechte und Serverfehler.");
     static final String ONLY_OESSENTIALS_ENGLISH = "I only help with OEssentials: commands, configuration, permissions and server errors.";
 
+    /** Small talk that is still worth a reply: someone named her with nothing else to go on.
+     *  An emoji needs no translation, so the model is not asked to pick a language here. */
+    private static final Pattern NAMED = Pattern.compile("(?i)\\balexa\\b");
+    static final String NAMED_GREETING = "👋";
+
     static final class BusyException extends RuntimeException {}
 
     private final ChatClient client;
@@ -86,11 +92,13 @@ class AgentService {
                 history = List.of(new ConversationMemory.Turn("(earlier message)", cut(incoming.earlier())));
             boolean log = LogReader.isLog(question);
             Plan plan = plan(log ? describe(question) : question, history);
+            boolean named = !log && "chat".equals(plan.topic()) && NAMED.matcher(question).find();
             if (accepted != null) {
-                if (!log && "chat".equals(plan.topic())) return Optional.empty();
+                if (!log && "chat".equals(plan.topic()) && !named) return Optional.empty();
                 accepted.run();
             }
-            // Not remembered: a refused message must not become the context of the next one.
+            // Not remembered: small talk must not become the context of the next message.
+            if (named) return Optional.of(new Reply(NAMED_GREETING, session.conversation(), List.of()));
             if (!log && ("unrelated".equals(plan.topic()) || "chat".equals(plan.topic()))) {
                 String refusal = plan.language() == null ? ONLY_OESSENTIALS_ENGLISH : ONLY_OESSENTIALS.getOrDefault(plan.language(), ONLY_OESSENTIALS_ENGLISH);
                 return Optional.of(new Reply(refusal, session.conversation(), List.of()));

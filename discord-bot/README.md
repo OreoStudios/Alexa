@@ -1,25 +1,23 @@
 # Alexa Discord bot
 
-`/ask question [log]`, native OWLang (LLVM) on OWCord. The bot shows "thinking", passes the question to Alexa, and
-Alexa writes the answer into that reply. Each user has one conversation per channel.
+Native OWLang (LLVM) on OWCord. Alexa lives in one support channel: people just write there, no command needed.
+She shows a "ask me anything in my channel!" custom status, replies to questions and problems about OEssentials,
+replies with just 👋 when someone names her with nothing else to go on (no language barrier that way), and stays
+silent for small talk, for bots, and when someone replies to another person.
 
 | Variable | |
 | --- | --- |
 | `DISCORD_BOT_TOKEN` | From the Discord developer portal |
 | `ALEXA_URL` | Alexa's `https://` address, OWLang's HTTP client accepts nothing else |
 | `ALEXA_KEY` | The `discord` key of `ALEXA_API_KEYS` |
-| `DISCORD_GUILD_ID` | Optional. Registers the command in one server only, for testing |
-| `DISCORD_CHANNEL_ID` | Optional. Also answers normal messages in this one channel |
+| `DISCORD_CHANNEL_ID` | The support channel. Empty turns the bot off (it joins the Gateway with no intents and reads nothing) |
 
 ## Support channel
 
-With `DISCORD_CHANNEL_ID` set, people just write in that channel. Alexa replies to questions and problems about
-OEssentials, and stays silent for small talk, for bots, and when someone replies to another person. Requests that
-have nothing to do with OEssentials get one fixed sentence. Every message in the channel is sent to Alexa and its
-model, also the ones it does not answer, so tell your users. Each one counts towards the hourly limit.
-
-People can attach a log (`logs/latest.log`). Anybody can go on with a conversation by replying to one of Alexa's
-messages. After a restart it only knows the message that was replied to, so a log has to be attached again.
+Every message in the channel is sent to Alexa and its model, also the ones it does not answer, so tell your users.
+Each one counts towards the hourly limit. People can attach a log (`logs/latest.log`). Anybody can go on with a
+conversation by replying to one of Alexa's messages. After a restart she only knows the message that was replied to,
+so a log has to be attached again.
 
 - Turn on **Message Content Intent** under Bot in the developer portal, otherwise Discord closes the connection.
 - The bot needs View Channel, Send Messages, Attach Files and Read Message History there.
@@ -30,5 +28,4 @@ docker build -t alexa-bot discord-bot                                   # compil
 docker compose -f compose.ai.yaml --profile discord up -d --build       # next to Alexa
 ```
 
-Invite it with the scopes `bot` and `applications.commands`. Without a support channel it needs no intents and
-cannot read messages. Registering `/ask` leaves the application's other commands alone.
+Invite it with just the `bot` scope. No slash commands are registered, so `applications.commands` is not needed.

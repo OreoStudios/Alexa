@@ -15,7 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * The bot acknowledges /ask at once, or passes on a message of its support channel, and hands it over. Alexa then fills in the reply
+ * The bot passes on a message of its support channel and hands it over. Alexa then fills in the reply
  * itself, because an answer can take longer than the bot's HTTP client waits.
  */
 @RestController
@@ -40,17 +40,6 @@ class DiscordController {
         this.replies = replies;
     }
 
-    /** @param token the interaction's own token: it can only edit this one reply and expires after 15 minutes */
-    record Interaction(@NotNull @Pattern(regexp = "\\d{5,25}") String application, @NotNull @Pattern(regexp = "[A-Za-z0-9_.-]{20,400}") String token,
-                       @NotNull @Pattern(regexp = "\\d{5,25}") String channel, @NotBlank @Size(max = 6000) String question,
-                       @Size(max = 1000) String attachment) {}
-
-    @PostMapping("/ask")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    void ask(@RequestAttribute(Caller.ATTRIBUTE) Caller caller, @Valid @RequestBody Interaction interaction) {
-        background.execute(() -> answer(caller.owner(), interaction));
-    }
-
     /** @param token the bot's own token, only used for the replies to this one message and never stored
      *  @param event the MESSAGE_CREATE event as Discord sent it */
     record ChatMessage(@NotNull @Pattern(regexp = "[A-Za-z0-9_.-]{20,400}") String token, @NotNull JsonNode event) {}
@@ -59,11 +48,6 @@ class DiscordController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void message(@RequestAttribute(Caller.ATTRIBUTE) Caller caller, @Valid @RequestBody ChatMessage chat) {
         DiscordMessage.of(chat.event().path("d")).ifPresent(message -> background.execute(() -> answer(caller.owner(), message, chat.token())));
-    }
-
-    void answer(UUID owner, Interaction interaction) {
-        respond(topic(owner, interaction.channel()), interaction.question(), interaction.attachment(), false, null,
-                DiscordReplies.Target.interaction(interaction.application(), interaction.token()), null);
     }
 
     void answer(UUID owner, DiscordMessage message, String bot) {
@@ -80,7 +64,7 @@ class DiscordController {
         }
     }
 
-    /** @param accepted null for a command, which always gets an answer. In a chat it runs once the message turns out to need one. */
+    /** accepted runs once the message turns out to need an answer. */
     private void respond(Topic topic, String question, String attachment, boolean direct, String earlier,
                          DiscordReplies.Target target, Runnable accepted) {
         try {

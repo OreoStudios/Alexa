@@ -1,4 +1,4 @@
-# Alexa's Discord bot, native OW (LLVM) on OWCord. It stays on the Gateway and passes /ask and the messages of one channel on to Alexa.
+# Alexa's Discord bot, native OW (LLVM) on OWCord. It stays on the Gateway and passes the messages of one channel on to Alexa.
 import "src/DiscordGateway.ow"
 import "src/Ask.ow"
 
@@ -19,7 +19,6 @@ fn later(backoff int) -> int:
 
 main:
   set token: setting("DISCORD_BOT_TOKEN", "")
-  set guild: setting("DISCORD_GUILD_ID", "")
   set channel: setting("DISCORD_CHANNEL_ID", "")
   set alexa: setting("ALEXA_URL", "")
   set key: setting("ALEXA_KEY", "")
@@ -46,7 +45,6 @@ main:
   set session: ""
   set self: ""
   set resume: ""
-  set registered: 0
 
   while: 1 == 1
     set now: ow_sys_monotonic_ms()
@@ -89,11 +87,6 @@ main:
               if: code == 1
                 set kind: system_json_string(doc, "t")
                 set d: ow_sys_json_get(doc, "d")
-                if: kind == "INTERACTION_CREATE"
-                  set status: ask_handle(d, alexa, key)
-                  if: status != 0
-                    if: status != 202
-                      print: "/ask was not accepted: HTTP " + number(status)
                 if: kind == "MESSAGE_CREATE"
                   if: message_wanted(d, channel, self) == 1
                     set status: message_handle(d, text, alexa, key, token)
@@ -105,13 +98,6 @@ main:
                   set resume: system_json_string(d, "resume_gateway_url")
                   set backoff: 1000
                   print: "Online on Discord"
-                  if: registered == 0
-                    set status: ask_register(token, system_json_string(ow_sys_json_get(d, "application"), "id"), guild)
-                    if: status >= 200
-                      if: status < 300
-                        set registered: 1
-                    if: registered == 0
-                      print: "Discord refused the /ask command: HTTP " + number(status)
                 if: kind == "RESUMED"
                   set backoff: 1000
               if: code == 2

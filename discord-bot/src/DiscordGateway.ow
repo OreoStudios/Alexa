@@ -37,12 +37,12 @@ fn ws_next(socket ptr, wait int) -> string:
                 return: message
   return: ""
 
-# IDENTIFY with a presence: "Listening to /ask".
+# IDENTIFY with a custom status as her bio line.
 fn gateway_identify(token string, channel string) -> string:
   set intents: "0"
   if: channel != ""
     set intents: "33280"
-  return: "{\"op\":2,\"d\":{\"token\":" + system_json_quote(token) + ",\"intents\":" + intents + ",\"properties\":{\"os\":\"linux\",\"browser\":\"OWCord\",\"device\":\"OWCord\"},\"presence\":{\"since\":null,\"activities\":[{\"name\":\"/ask\",\"type\":2}],\"status\":\"online\",\"afk\":false}}}"
+  return: "{\"op\":2,\"d\":{\"token\":" + system_json_quote(token) + ",\"intents\":" + intents + ",\"properties\":{\"os\":\"linux\",\"browser\":\"OWCord\",\"device\":\"OWCord\"},\"presence\":{\"since\":null,\"activities\":[{\"name\":\"Custom Status\",\"type\":4,\"state\":\"ask me anything in my channel!\"}],\"status\":\"online\",\"afk\":false}}}"
 
 # resume: the resume_gateway_url from READY, or "" for the default gateway.
 fn gateway_open(resume string) -> ptr:

@@ -36,32 +36,24 @@ class DiscordReplies {
         this.files = files;
     }
 
-    /** Where an answer goes. replyTo and bot are null for a slash command, whose address already carries its token. */
-    record Target(String path, String replyTo, String bot) {
-        static Target interaction(String application, String token) {
-            return new Target("/webhooks/" + application + "/" + token, null, null);
-        }
-
+    /** Where an answer goes: a reply to one message of one channel. */
+    record Target(String channel, String replyTo, String bot) {
         static Target message(String channel, String message, String bot) {
-            return new Target("/channels/" + channel, message, bot);
+            return new Target(channel, message, bot);
         }
     }
 
     /** @return ids of the messages Discord created, so that replies to them can be recognised */
     List<String> send(Target target, String text) {
-        String address = api + target.path();
-        boolean chat = target.replyTo() != null;
+        String address = api + "/channels/" + target.channel() + "/messages";
         var parts = split(text);
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             // Mentions stay off: neither a user nor the model may ping a server through the bot.
-            Map<String, Object> content = new HashMap<>(Map.of("content", parts.get(i), "allowed_mentions", Map.of("parse", List.of(), "replied_user", chat)));
-            if (chat && i == 0) content.put("message_reference", Map.of("message_id", target.replyTo(), "fail_if_not_exists", false));
-            var request = client.method(i == 0 && !chat ? HttpMethod.PATCH : HttpMethod.POST)
-                    .uri(URI.create(chat ? address + "/messages" : i == 0 ? address + "/messages/@original" : address));
-            if (chat) request.header(HttpHeaders.AUTHORIZATION, "Bot " + target.bot());
-            request.contentType(MediaType.APPLICATION_JSON).body(content);
-            var sent = request.retrieve().body(byte[].class);
+            Map<String, Object> content = new HashMap<>(Map.of("content", parts.get(i), "allowed_mentions", Map.of("parse", List.of(), "replied_user", true)));
+            if (i == 0) content.put("message_reference", Map.of("message_id", target.replyTo(), "fail_if_not_exists", false));
+            var sent = client.post().uri(URI.create(address)).header(HttpHeaders.AUTHORIZATION, "Bot " + target.bot())
+                    .contentType(MediaType.APPLICATION_JSON).body(content).retrieve().body(byte[].class);
             try {
                 String id = sent == null ? "" : JSON.readTree(sent).path("id").asText();
                 if (!id.isEmpty()) ids.add(id);
@@ -74,7 +66,7 @@ class DiscordReplies {
 
     /** Shows "Alexa is typing" for ten seconds. */
     void typing(Target target) {
-        client.post().uri(URI.create(api + target.path() + "/typing")).header(HttpHeaders.AUTHORIZATION, "Bot " + target.bot()).retrieve().toBodilessEntity();
+        client.post().uri(URI.create(api + "/channels/" + target.channel() + "/typing")).header(HttpHeaders.AUTHORIZATION, "Bot " + target.bot()).retrieve().toBodilessEntity();
     }
 
     String attachment(String url) throws IOException {
