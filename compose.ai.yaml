@@ -1,0 +1,63 @@
+services:
+  alexa:
+    build: .
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: ai
+      SERVER_ADDRESS: 0.0.0.0
+      OLLAMA_BASE_URL: http://ollama:11434
+      ALEXA_CHAT_MODEL: ${ALEXA_CHAT_MODEL:-qwen3:8b}
+      ALEXA_PROVIDER: ${ALEXA_PROVIDER:-ollama}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ALEXA_OPENAI_MODEL: ${ALEXA_OPENAI_MODEL:-gpt-5.1-mini}
+      ALEXA_OPENAI_READS_SOURCE: ${ALEXA_OPENAI_READS_SOURCE:-false}
+      ALEXA_OPENAI_EFFORT: ${ALEXA_OPENAI_EFFORT:-low}
+      ALEXA_API_KEYS: ${ALEXA_API_KEYS:?website=<key>,discord=<key>}
+      ALEXA_REQUESTS_PER_HOUR: ${ALEXA_REQUESTS_PER_HOUR:-40}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # Built from a private OEssentials checkout with scripts/index.sh and copied here. Never part of the image.
+      - ${ALEXA_KNOWLEDGE_FILE:-./data/knowledge.jsonl.gz}:/app/data/knowledge.jsonl.gz:ro
+      # Private source for the code reader. Leave the file out to answer from the documentation only.
+      - ${ALEXA_CODE_FILE:-./data/code.jsonl.gz}:/app/data/code.jsonl.gz:ro
+    networks: [private]
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    depends_on:
+      - ollama
+  ollama:
+    image: ollama/ollama:0.13.5
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      - ollama-models:/root/.ollama
+    networks: [private]
+  # Started with: docker compose -f compose.ai.yaml --profile discord up -d --build
+  discord:
+    profiles: [discord]
+    build: discord-bot
+    restart: unless-stopped
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      # Optional: answers normal messages in this one channel.
+      DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID:-}
+      # OWLang's HTTP client only accepts https, so this is Alexa's public address.
+      ALEXA_URL: ${ALEXA_URL:-}
+      ALEXA_KEY: ${ALEXA_DISCORD_KEY:-}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+networks:
+  private:
+    driver: bridge
+volumes:
+  ollama-models:

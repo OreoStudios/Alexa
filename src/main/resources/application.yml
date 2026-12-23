@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: alexa
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+alexa:
+  knowledge:
+    bundle: ${ALEXA_KNOWLEDGE_BUNDLE:data/knowledge.jsonl.gz}
+    # Private: this file is the plugin source. Without it Alexa answers from the documentation only.
+    code: ${ALEXA_CODE_BUNDLE:data/code.jsonl.gz}
+    # Empty turns vectors off and keeps keyword search only.
+    embedding-model: ${ALEXA_EMBEDDING_MODEL:bge-m3}
